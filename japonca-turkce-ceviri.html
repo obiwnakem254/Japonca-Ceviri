@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="JP↔TR Çeviri">
+<title>Japonca ↔ Türkçe Çeviri</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { font-family: -apple-system, 'Hiragino Sans', sans-serif; background: #f2f2f7; min-height: 100vh; }
+  .app { max-width: 480px; margin: 0 auto; padding: 0 0 32px; }
+  .header {
+    background: rgba(255,255,255,0.85);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    padding: 16px 20px 12px;
+    border-bottom: 0.5px solid rgba(0,0,0,0.12);
+    position: sticky; top: 0; z-index: 10;
+  }
+  .header h1 { font-size: 20px; font-weight: 600; color: #1c1c1e; letter-spacing: -0.3px; }
+  .header p { font-size: 13px; color: #8e8e93; margin-top: 2px; }
+  .lang-bar {
+    display: flex; align-items: center;
+    background: white; margin: 16px 16px 0;
+    border-radius: 14px; overflow: hidden;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+  }
+  .lang-btn {
+    flex: 1; padding: 12px 0; border: none; background: none; cursor: pointer;
+    font-size: 15px; font-weight: 500; color: #8e8e93; transition: all 0.2s;
+  }
+  .lang-btn.active { color: #007aff; background: #f0f7ff; }
+  .swap-btn {
+    width: 44px; height: 44px; border: none; background: none; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    color: #007aff; font-size: 18px; flex-shrink: 0;
+    transition: transform 0.3s ease;
+    border-left: 0.5px solid rgba(0,0,0,0.08);
+    border-right: 0.5px solid rgba(0,0,0,0.08);
+  }
+  .swap-btn:active { transform: rotate(180deg); }
+  .card { background: white; margin: 12px 16px 0; border-radius: 14px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+  .card-label { font-size: 11px; font-weight: 600; color: #8e8e93; text-transform: uppercase; letter-spacing: 0.5px; padding: 12px 14px 4px; }
+  .input-area {
+    width: 100%; min-height: 100px; padding: 8px 14px 12px;
+    border: none; outline: none; resize: none;
+    font-size: 17px; line-height: 1.5; color: #1c1c1e;
+    font-family: -apple-system, 'Hiragino Sans', sans-serif;
+    background: transparent;
+  }
+  .input-area::placeholder { color: #c7c7cc; }
+  .input-actions { display: flex; align-items: center; gap: 8px; padding: 0 10px 10px; }
+  .mic-btn {
+    width: 40px; height: 40px; border-radius: 50%; border: none; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; transition: all 0.2s;
+    background: #f2f2f7; color: #3c3c43; flex-shrink: 0;
+  }
+  .mic-btn.listening { background: #ff3b30; color: white; animation: pulse 1s infinite; }
+  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+  .clear-btn {
+    width: 28px; height: 28px; border-radius: 50%; border: none; cursor: pointer;
+    background: #c7c7cc; color: white; font-size: 14px; font-weight: 600;
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0; transition: opacity 0.2s; flex-shrink: 0;
+  }
+  .clear-btn.visible { opacity: 1; }
+  .char-count { font-size: 12px; color: #c7c7cc; margin-left: auto; }
+  .translate-btn {
+    flex: 1; padding: 10px 16px; border-radius: 10px; border: none; cursor: pointer;
+    background: #007aff; color: white; font-size: 15px; font-weight: 500;
+    transition: all 0.15s; display: flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .translate-btn:active { background: #0062cc; transform: scale(0.98); }
+  .translate-btn:disabled { background: #c7c7cc; cursor: default; transform: none; }
+  .output-area {
+    padding: 8px 14px 12px;
+    font-size: 17px; line-height: 1.6; color: #1c1c1e;
+    min-height: 80px;
+    font-family: -apple-system, 'Hiragino Sans', sans-serif;
+  }
+  .output-area.empty { color: #c7c7cc; font-style: italic; font-size: 15px; }
+  .output-actions { display: flex; align-items: center; padding: 0 10px 10px; gap: 8px; }
+  .action-btn {
+    padding: 7px 14px; border-radius: 8px; border: none; cursor: pointer;
+    font-size: 13px; font-weight: 500; transition: all 0.15s;
+    background: #f2f2f7; color: #3c3c43;
+    display: flex; align-items: center; gap: 5px;
+  }
+  .action-btn:active { background: #e5e5ea; }
+  .action-btn.copied { background: #34c759; color: white; }
+  .speak-btn {
+    width: 36px; height: 36px; border-radius: 50%; border: none; cursor: pointer;
+    background: #f2f2f7; color: #007aff; font-size: 16px;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s;
+  }
+  .speak-btn:active { background: #e5e5ea; }
+  .status-bar {
+    margin: 8px 16px 0; padding: 10px 14px;
+    border-radius: 10px; font-size: 13px; display: none; align-items: center; gap: 8px;
+    background: #fff3cd; color: #856404;
+  }
+  .status-bar.show { display: flex; }
+  .status-bar.error { background: #f8d7da; color: #721c24; }
+  .status-bar.success { background: #d4edda; color: #155724; }
+  .status-bar.info { background: #cce5ff; color: #004085; }
+  .spinner { width: 16px; height: 16px; border: 2px solid currentColor; border-top-color: transparent; border-radius: 50%; animation: spin 0.6s linear infinite; flex-shrink: 0; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .api-setup {
+    margin: 16px 16px 0; padding: 16px; border-radius: 14px;
+    background: #fff9e6; border: 1px solid #ffe58f;
+  }
+  .api-setup p { font-size: 13px; color: #7c5200; line-height: 1.5; margin-bottom: 10px; }
+  .api-input {
+    width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid #ddd;
+    font-size: 14px; font-family: monospace; color: #1c1c1e; outline: none; background: white;
+  }
+  .api-input:focus { border-color: #007aff; }
+  .save-api-btn {
+    margin-top: 8px; width: 100%; padding: 10px; border-radius: 10px;
+    border: none; background: #007aff; color: white; font-size: 14px; font-weight: 500; cursor: pointer;
+  }
+  .save-api-btn:active { background: #0062cc; }
+  .history-section { margin: 16px 16px 0; }
+  .history-title { font-size: 13px; font-weight: 600; color: #8e8e93; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; }
+  .history-item {
+    background: white; border-radius: 12px; padding: 12px 14px; margin-bottom: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06); cursor: pointer; transition: all 0.15s;
+  }
+  .history-item:active { background: #f9f9f9; }
+  .history-src { font-size: 14px; color: #8e8e93; margin-bottom: 4px; }
+  .history-tgt { font-size: 14px; color: #1c1c1e; font-weight: 500; }
+  .history-lang { font-size: 11px; color: #c7c7cc; margin-top: 4px; }
+  .clear-history { font-size: 13px; color: #ff3b30; background: none; border: none; cursor: pointer; float: right; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <h1>🇯🇵 JP ↔ TR 🇹🇷</h1>
+    <p>Anlık Japonca–Türkçe Çeviri</p>
+  </div>
+
+  <div id="apiSetup" class="api-setup">
+    <p><strong>API Anahtarı Gerekli</strong><br>Bu uygulamayı kullanmak için Anthropic API anahtarınızı girin. Anahtar yalnızca tarayıcınızda (localStorage) saklanır, hiçbir sunucuya gönderilmez.</p>
+    <input type="password" class="api-input" id="apiKeyInput" placeholder="sk-ant-..." autocomplete="off">
+    <button class="save-api-btn" onclick="saveApiKey()">Kaydet ve Başla</button>
+  </div>
+
+  <div id="mainApp" style="display:none">
+    <div class="lang-bar">
+      <button class="lang-btn active" id="srcLangBtn" onclick="setDirection(false)">
+        <span id="srcLangLabel">🇯🇵 Japonca</span>
+      </button>
+      <button class="swap-btn" onclick="swapLanguages()" title="Dilleri değiştir">⇄</button>
+      <button class="lang-btn" id="tgtLangBtn" onclick="setDirection(true)">
+        <span id="tgtLangLabel">🇹🇷 Türkçe</span>
+      </button>
+    </div>
+
+    <div class="card">
+      <div class="card-label" id="inputLabel">Japonca metin girin</div>
+      <textarea class="input-area" id="inputText" placeholder="Metin yazın veya mikrofona basın..." rows="4" oninput="onInputChange()"></textarea>
+      <div class="input-actions">
+        <button class="mic-btn" id="micBtn" onclick="toggleMic()" title="Sesli giriş">🎙</button>
+        <button class="clear-btn" id="clearBtn" onclick="clearInput()">✕</button>
+        <span class="char-count" id="charCount">0</span>
+        <button class="translate-btn" id="translateBtn" onclick="translate()" disabled>
+          <span id="translateBtnText">Çevir</span>
+        </button>
+      </div>
+    </div>
+
+    <div id="statusBar" class="status-bar"></div>
+
+    <div class="card">
+      <div class="card-label" id="outputLabel">Türkçe çeviri</div>
+      <div class="output-area empty" id="outputArea">Çeviri burada görünecek...</div>
+      <div class="output-actions" id="outputActions" style="display:none">
+        <button class="speak-btn" onclick="speakOutput()" title="Sesli oku">🔊</button>
+        <button class="action-btn" id="copyBtn" onclick="copyOutput()">📋 Kopyala</button>
+        <button class="action-btn" onclick="saveToHistory()">📌 Kaydet</button>
+      </div>
+    </div>
+
+    <div class="history-section" id="historySection" style="display:none">
+      <div class="history-title">
+        Geçmiş Çeviriler
+        <button class="clear-history" onclick="clearHistory()">Temizle</button>
+      </div>
+      <div id="historyList"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+let apiKey = localStorage.getItem('jp_tr_api_key') || '';
+let isJpToTr = true;
+let isListening = false;
+let recognition = null;
+let currentOutput = '';
+let history = JSON.parse(localStorage.getItem('jp_tr_history') || '[]');
+
+function init() {
+  if (apiKey) {
+    document.getElementById('apiSetup').style.display = 'none';
+    document.getElementById('mainApp').style.display = 'block';
+    renderHistory();
+  }
+}
+
+function saveApiKey() {
+  const val = document.getElementById('apiKeyInput').value.trim();
+  if (!val.startsWith('sk-ant-') && !val.startsWith('sk-')) {
+    showStatus('Geçersiz API anahtarı formatı. sk-ant- ile başlamalı.', 'error');
+    return;
+  }
+  apiKey = val;
+  localStorage.setItem('jp_tr_api_key', val);
+  document.getElementById('apiSetup').style.display = 'none';
+  document.getElementById('mainApp').style.display = 'block';
+  showStatus('API anahtarı kaydedildi!', 'success');
+  setTimeout(hideStatus, 2000);
+  renderHistory();
+}
+
+function setDirection(trToJp) {
+  isJpToTr = !trToJp;
+  updateUI();
+}
+
+function swapLanguages() {
+  isJpToTr = !isJpToTr;
+  const cur = document.getElementById('inputText').value;
+  const out = currentOutput;
+  document.getElementById('inputText').value = out;
+  currentOutput = cur;
+  updateUI();
+  if (out) {
+    document.getElementById('outputArea').textContent = cur || '';
+    document.getElementById('outputArea').className = cur ? 'output-area' : 'output-area empty';
+    if (!cur) document.getElementById('outputArea').textContent = 'Çeviri burada görünecek...';
+    document.getElementById('outputActions').style.display = cur ? 'flex' : 'none';
+  }
+  onInputChange();
+}
+
+function updateUI() {
+  const src = isJpToTr ? '🇯🇵 Japonca' : '🇹🇷 Türkçe';
+  const tgt = isJpToTr ? '🇹🇷 Türkçe' : '🇯🇵 Japonca';
+  const srcPlaceholder = isJpToTr ? 'Japonca metin girin veya mikrofona basın...' : 'Türkçe metin girin veya mikrofona basın...';
+  document.getElementById('srcLangLabel').textContent = src;
+  document.getElementById('tgtLangLabel').textContent = tgt;
+  document.getElementById('inputLabel').textContent = (isJpToTr ? 'Japonca' : 'Türkçe') + ' metin girin';
+  document.getElementById('outputLabel').textContent = (isJpToTr ? 'Türkçe' : 'Japonca') + ' çeviri';
+  document.getElementById('inputText').placeholder = srcPlaceholder;
+  document.getElementById('srcLangBtn').className = 'lang-btn active';
+  document.getElementById('tgtLangBtn').className = 'lang-btn';
+}
+
+function onInputChange() {
+  const txt = document.getElementById('inputText').value;
+  document.getElementById('charCount').textContent = txt.length;
+  document.getElementById('clearBtn').className = txt ? 'clear-btn visible' : 'clear-btn';
+  document.getElementById('translateBtn').disabled = !txt.trim();
+}
+
+function clearInput() {
+  document.getElementById('inputText').value = '';
+  onInputChange();
+  document.getElementById('outputArea').textContent = 'Çeviri burada görünecek...';
+  document.getElementById('outputArea').className = 'output-area empty';
+  document.getElementById('outputActions').style.display = 'none';
+  currentOutput = '';
+  hideStatus();
+}
+
+async function translate() {
+  const text = document.getElementById('inputText').value.trim();
+  if (!text) return;
+
+  const btn = document.getElementById('translateBtn');
+  btn.disabled = true;
+  document.getElementById('translateBtnText').textContent = 'Çevriliyor...';
+  showStatus('Çeviri yapılıyor...', 'info');
+
+  const srcLang = isJpToTr ? 'Japonca' : 'Türkçe';
+  const tgtLang = isJpToTr ? 'Türkçe' : 'Japonca';
+  const prompt = `Aşağıdaki ${srcLang} metni ${tgtLang}'ye çevir. Yalnızca çeviriyi yaz, hiçbir açıklama veya ek bilgi ekleme.\n\nMetin: ${text}`;
+
+  try {
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-opus-4-5',
+        max_tokens: 1024,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+
+    if (!resp.ok) {
+      const err = await resp.json();
+      throw new Error(err.error?.message || `HTTP ${resp.status}`);
+    }
+
+    const data = await resp.json();
+    currentOutput = data.content[0].text.trim();
+    document.getElementById('outputArea').textContent = currentOutput;
+    document.getElementById('outputArea').className = 'output-area';
+    document.getElementById('outputActions').style.display = 'flex';
+    hideStatus();
+  } catch (e) {
+    showStatus('Hata: ' + e.message, 'error');
+  }
+
+  btn.disabled = false;
+  document.getElementById('translateBtnText').textContent = 'Çevir';
+}
+
+function toggleMic() {
+  if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+    showStatus('Tarayıcınız ses girişini desteklemiyor. Safari kullanın.', 'error');
+    return;
+  }
+  if (isListening) { recognition.stop(); return; }
+
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  recognition = new SpeechRecognition();
+  recognition.lang = isJpToTr ? 'ja-JP' : 'tr-TR';
+  recognition.continuous = false;
+  recognition.interimResults = true;
+
+  recognition.onstart = () => {
+    isListening = true;
+    document.getElementById('micBtn').className = 'mic-btn listening';
+    showStatus('Dinleniyor... Konuşun', 'info');
+  };
+  recognition.onresult = (e) => {
+    let final = '', interim = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      if (e.results[i].isFinal) final += e.results[i][0].transcript;
+      else interim += e.results[i][0].transcript;
+    }
+    document.getElementById('inputText').value = final || interim;
+    onInputChange();
+  };
+  recognition.onend = () => {
+    isListening = false;
+    document.getElementById('micBtn').className = 'mic-btn';
+    hideStatus();
+    const text = document.getElementById('inputText').value.trim();
+    if (text) translate();
+  };
+  recognition.onerror = (e) => {
+    isListening = false;
+    document.getElementById('micBtn').className = 'mic-btn';
+    showStatus('Ses hatası: ' + e.error, 'error');
+  };
+  recognition.start();
+}
+
+function speakOutput() {
+  if (!currentOutput) return;
+  window.speechSynthesis.cancel();
+  const utter = new SpeechSynthesisUtterance(currentOutput);
+  utter.lang = isJpToTr ? 'tr-TR' : 'ja-JP';
+  utter.rate = 0.9;
+  window.speechSynthesis.speak(utter);
+}
+
+function copyOutput() {
+  if (!currentOutput) return;
+  navigator.clipboard.writeText(currentOutput).then(() => {
+    const btn = document.getElementById('copyBtn');
+    btn.className = 'action-btn copied';
+    btn.textContent = '✓ Kopyalandı';
+    setTimeout(() => { btn.className = 'action-btn'; btn.innerHTML = '📋 Kopyala'; }, 1500);
+  });
+}
+
+function saveToHistory() {
+  if (!currentOutput) return;
+  const item = {
+    src: document.getElementById('inputText').value.trim(),
+    tgt: currentOutput,
+    dir: isJpToTr ? 'JP→TR' : 'TR→JP',
+    time: new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })
+  };
+  history.unshift(item);
+  if (history.length > 20) history = history.slice(0, 20);
+  localStorage.setItem('jp_tr_history', JSON.stringify(history));
+  renderHistory();
+  showStatus('Geçmişe kaydedildi', 'success');
+  setTimeout(hideStatus, 1500);
+}
+
+function renderHistory() {
+  const sec = document.getElementById('historySection');
+  const list = document.getElementById('historyList');
+  if (!history.length) { sec.style.display = 'none'; return; }
+  sec.style.display = 'block';
+  list.innerHTML = history.slice(0, 5).map((h, i) => `
+    <div class="history-item" onclick="loadHistory(${i})">
+      <div class="history-src">${h.src.substring(0, 60)}${h.src.length > 60 ? '...' : ''}</div>
+      <div class="history-tgt">${h.tgt.substring(0, 80)}${h.tgt.length > 80 ? '...' : ''}</div>
+      <div class="history-lang">${h.dir} · ${h.time}</div>
+    </div>
+  `).join('');
+}
+
+function loadHistory(i) {
+  const h = history[i];
+  isJpToTr = h.dir === 'JP→TR';
+  updateUI();
+  document.getElementById('inputText').value = h.src;
+  currentOutput = h.tgt;
+  document.getElementById('outputArea').textContent = h.tgt;
+  document.getElementById('outputArea').className = 'output-area';
+  document.getElementById('outputActions').style.display = 'flex';
+  onInputChange();
+}
+
+function clearHistory() {
+  history = [];
+  localStorage.removeItem('jp_tr_history');
+  renderHistory();
+}
+
+function showStatus(msg, type) {
+  const bar = document.getElementById('statusBar');
+  bar.className = `status-bar show ${type}`;
+  const icon = type === 'info' ? '<div class="spinner"></div>' : (type === 'error' ? '⚠️' : '✓');
+  bar.innerHTML = `${icon} <span>${msg}</span>`;
+}
+
+function hideStatus() {
+  document.getElementById('statusBar').className = 'status-bar';
+}
+
+init();
+</script>
+</body>
+</html>
